@@ -1,0 +1,937 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎉 开心果冻消 4.0 - 全新动画 & 每日挑战</title>
+  <style>
+    :root {
+      --bg-main: linear-gradient(135deg, #ffeaa7, #fab1a0);
+      --bg-night: linear-gradient(135deg, #2d3b55, #1e2a38);
+      --bg-rainbow: linear-gradient(135deg, #ff9a9e, #a18cd1, #fad089, #f8d170, #ff758c);
+      --text-color: #2d3436;
+      --text-night: #f7f9fc;
+      --cell-shadow: inset 0 -3px 6px rgba(0,0,0,0.1);
+      --cell-shadow-night: inset 0 -3px 6px rgba(255,255,255,0.1);
+    }
+    .night-mode {
+      --bg-main: var(--bg-night);
+      --text-color: var(--text-night);
+      --cell-shadow: var(--cell-shadow-night);
+    }
+    .rainbow-mode body {
+      background: var(--bg-rainbow) !important;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body {
+      background: var(--bg-main);
+      font-family: "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 15px;
+      color: var(--text-color);
+      transition: background 0.4s, color 0.4s;
+    }
+    .container {
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+    }
+    h1 {
+      font-size: 2.3rem;
+      margin: 10px 0;
+      color: #e17055;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+    .ui-bar {
+      display: flex;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 10px 15px;
+      border-radius: 12px;
+      margin: 10px 0;
+      font-weight: bold;
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+    }
+    .night-mode .ui-bar {
+      background: rgba(30, 40, 50, 0.85);
+      color: white;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+      background: #fff9c4;
+      padding: 8px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      aspect-ratio: 1 / 1;
+      max-width: 440px;
+      margin: 10px auto;
+      position: relative;
+    }
+    .night-mode .grid {
+      background: #1a202c;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      transition: transform 0.2s, opacity 0.2s;
+      box-shadow: var(--cell-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .cell.locked::after {
+      content: "🔒";
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      font-size: 12px;
+      color: #636e72;
+    }
+    .cell.ice::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(173, 216, 230, 0.6);
+      border-radius: 10px;
+      z-index: 1;
+    }
+    .cell.ice.cracked::before {
+      background: rgba(173, 216, 230, 0.3);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath fill='%23888' d='M10,2 L18,10 L10,18 L2,10 Z'/%3E%3C/svg%3E");
+    }
+    .cell.rock {
+      background: #555 !important;
+      color: #aaa !important;
+      cursor: default;
+    }
+    .cell.selected {
+      transform: scale(0.9);
+      box-shadow: 0 0 14px #fdcb6e;
+    }
+    .message {
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(46, 204, 113, 0.95);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-weight: bold;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      font-size: 1.2rem;
+    }
+    .win { background: rgba(52, 152, 219, 0.95); }
+    .lose { background: rgba(231, 76, 60, 0.95); }
+    .cheat { background: rgba(194, 54, 22, 0.95); }
+    .instructions {
+      background: rgba(255, 255, 255, 0.85);
+      padding: 10px;
+      border-radius: 10px;
+      margin: 10px 0;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .night-mode .instructions {
+      background: rgba(30, 40, 50, 0.85);
+      color: white;
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 8px 14px;
+      background: #00b894;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .night-mode button {
+      background: #00bfa5;
+    }
+    button:hover {
+      background: #00a085;
+    }
+    .stars {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 5px;
+      font-size: 1.4rem;
+    }
+    .star.inactive { opacity: 0.3; }
+    .dev-badge {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: red;
+      color: white;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-size: 0.7rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .score-popup {
+      position: absolute;
+      font-weight: bold;
+      color: #2ecc71;
+      font-size: 16px;
+      animation: floatUp 1s forwards;
+      z-index: 10;
+      pointer-events: none;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-40px); }
+    }
+    .daily-challenge {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: #d63031;
+      font-weight: bold;
+    }
+    @media (max-width: 480px) {
+      .grid { max-width: 95vw; }
+      .cell { font-size: 20px; }
+      .ui-bar { font-size: 0.9rem; }
+      button { padding: 6px 12px; font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎉 开心果冻消 4.0</h1>
+
+    <div class="instructions">
+      交换相邻果冻，凑齐 <strong>3个+</strong> 同色即可消除！<br>
+      ⚡4连=直线｜💣5连=爆炸｜🌈6连/L/T=彩虹果冻（点击+颜色可清屏）
+    </div>
+
+    <div class="ui-bar" id="levelBar">
+      <div>关卡: <span id="level">1</span>/10</div>
+      <div>步数: <span id="moves">20</span></div>
+      <div>得分: <span id="score">0</span></div>
+    </div>
+
+    <div class="stars" id="stars"></div>
+
+    <div class="daily-challenge" id="dailyChallenge"></div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="controls">
+      <button id="pauseBtn">⏸️ 暂停</button>
+      <button id="resetBtn">🔄 重玩</button>
+      <button id="themeBtn">🌙 夜间</button>
+      <button id="soundBtn">🔊 音效</button>
+      <button id="cheatBtn" style="display:none;">🔓 通关</button>
+    </div>
+  </div>
+
+  <div class="message" id="message"></div>
+  <div class="dev-badge" id="devBadge">DEVELOPER MODE</div>
+
+  <script>
+    // ========================
+    // 🎵 音频系统（合成音效 + BGM）
+    // ========================
+    let audioContext = null;
+    let bgmOsc = null;
+    let isSoundOn = localStorage.getItem('jelly_sound_v4') !== 'off';
+
+    function initAudio() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playTone(freq, duration = 0.15, type = 'sine', volume = 0.1) {
+      if (!isSoundOn) return;
+      try {
+        initAudio();
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(volume, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        osc.start();
+        osc.stop(audioContext.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playBGM() {
+      if (!isSoundOn) return;
+      initAudio();
+      if (bgmOsc) bgmOsc.stop();
+      const seq = [523, 659, 784, 659, 523, 659, 784, 659]; // C5 E5 G5 E5 ...
+      let time = audioContext.currentTime;
+      bgmOsc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      bgmOsc.type = 'sine';
+      gain.gain.setValueAtTime(0.03, time);
+      bgmOsc.connect(gain);
+      gain.connect(audioContext.destination);
+      seq.forEach((note, i) => {
+        bgmOsc.frequency.setValueAtTime(note, time + i * 0.4);
+      });
+      bgmOsc.start(time);
+      bgmOsc.stop(time + seq.length * 0.4);
+      bgmOsc.onended = () => setTimeout(playBGM, 200);
+    }
+
+    // ========================
+    // 🍓 游戏配置
+    // ========================
+    const COLORS = ['🍎', '🍇', '🍓', '🍒', '🍉'];
+    const SPECIALS = { line: '⚡', bomb: '💣', rainbow: '🌈' };
+
+    const LEVELS = [
+      { target: { type: 'color', symbol: '🍎', count: 15 }, moves: 20, obstacles: [] },
+      { target: { type: 'all', count: 25 }, moves: 25, obstacles: [] },
+      { target: { type: 'color', symbol: '🍇', count: 20 }, moves: 18, obstacles: [] },
+      { target: { type: 'collect_stars', count: 3 }, moves: 22, obstacles: [{type:'ice', r:2, c:3, hp:2}, {type:'ice', r:5, c:6, hp:2}] },
+      { target: { type: 'color', symbol: '🍓', count: 25 }, moves: 20, obstacles: [{type:'locked', r:3, c:4}, {type:'locked', r:4, c:3}] },
+      { target: { type: 'collect_stars', count: 4 }, moves: 25, obstacles: Array.from({length:6}, (_,i)=>({type:'ice', r:Math.floor(i/3), c:i%3, hp:2})) },
+      { target: { type: 'all', count: 35 }, moves: 20, obstacles: [{type:'rock', r:3, c:3}, {type:'rock', r:4, c:4}] },
+      { target: { type: 'color', symbol: '🍉', count: 30 }, moves: 18, obstacles: [
+        {type:'locked', r:2, c:2}, {type:'ice', r:2, c:5, hp:2}, {type:'rock', r:5, c:5}
+      ]},
+      { target: { type: 'collect_stars', count: 5 }, moves: 24, obstacles: [
+        ...Array.from({length:8}, (_,i)=>({type:'ice', r:1+i%7, c:1+Math.floor(i/7), hp:2}))
+      ]},
+      { target: { type: 'all', count: 50 }, moves: 20, obstacles: [
+        {type:'rock', r:0, c:0}, {type:'rock', r:0, c:7}, {type:'rock', r:7, c:0}, {type:'rock', r:7, c:7},
+        {type:'locked', r:3, c:3}, {type:'locked', r:4, c:4}
+      ]}
+    ];
+
+    // 每日挑战（简单随机）
+    function getDailyChallenge() {
+      const today = new Date().toISOString().split('T')[0];
+      const seed = today.split('-').reduce((a,b) => a + b.charCodeAt(0), 0);
+      const symbols = [...COLORS];
+      const symbol = symbols[seed % symbols.length];
+      const count = 15 + (seed % 10);
+      return { symbol, count, today };
+    }
+
+    class HappyJellyMatch4 {
+      constructor() {
+        this.gridSize = 8;
+        this.board = [];
+        this.obstacles = [];
+        this.score = 0;
+        this.moves = 0;
+        this.level = parseInt(localStorage.getItem('jelly_level_v4') || '1');
+        if (this.level > LEVELS.length) this.level = 1;
+
+        this.target = { ...LEVELS[this.level - 1].target };
+        this.maxMoves = LEVELS[this.level - 1].moves;
+        this.eliminated = 0;
+        this.starsCollected = 0;
+        this.starPositions = [];
+        this.devMode = localStorage.getItem('jelly_dev_mode_v4') === 'true';
+        this.rainbowMode = false;
+        this.nightMode = localStorage.getItem('jelly_theme_v4') === 'night';
+        this.paused = false;
+
+        this.selected = null;
+        this.animating = false;
+        this.clickCount = 0;
+        this.konamiCode = [];
+        this.konamiSequence = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+
+        this.initDOM();
+        this.applyTheme();
+        this.updateSoundButton();
+        this.bindKonami();
+        this.initLevel();
+        if (isSoundOn) playBGM();
+      }
+
+      initDOM() {
+        this.gridEl = document.getElementById('grid');
+        this.scoreEl = document.getElementById('score');
+        this.movesEl = document.getElementById('moves');
+        this.levelEl = document.getElementById('level');
+        this.messageEl = document.getElementById('message');
+        this.starsEl = document.getElementById('stars');
+        this.devBadge = document.getElementById('devBadge');
+        this.dailyEl = document.getElementById('dailyChallenge');
+        this.cheatBtn = document.getElementById('cheatBtn');
+
+        document.getElementById('resetBtn').addEventListener('click', () => this.initLevel());
+        document.getElementById('pauseBtn').addEventListener('click', () => this.togglePause());
+        document.getElementById('themeBtn').addEventListener('click', () => {
+          this.nightMode = !this.nightMode;
+          localStorage.setItem('jelly_theme_v4', this.nightMode ? 'night' : 'day');
+          this.applyTheme();
+        });
+        document.getElementById('soundBtn').addEventListener('click', () => {
+          isSoundOn = !isSoundOn;
+          localStorage.setItem('jelly_sound_v4', isSoundOn ? 'on' : 'off');
+          this.updateSoundButton();
+          if (isSoundOn) playBGM();
+        });
+        document.getElementById('levelBar').addEventListener('click', () => this.toggleDevMode());
+
+        if (this.devMode) {
+          this.cheatBtn.style.display = 'inline-block';
+          this.cheatBtn.addEventListener('click', () => this.forceWin());
+          this.devBadge.style.opacity = '1';
+        }
+
+        // 显示每日挑战
+        const daily = getDailyChallenge();
+        this.dailyEl.textContent = `📅 今日挑战：消除 ${daily.count} 个 ${daily.symbol}`;
+      }
+
+      applyTheme() {
+        document.body.classList.toggle('night-mode', this.nightMode);
+        document.getElementById('themeBtn').textContent = this.nightMode ? '☀️ 日间' : '🌙 夜间';
+      }
+
+      updateSoundButton() {
+        document.getElementById('soundBtn').textContent = isSoundOn ? '🔊 音效' : '🔇 静音';
+      }
+
+      togglePause() {
+        this.paused = !this.paused;
+        document.getElementById('pauseBtn').textContent = this.paused ? '▶️ 继续' : '⏸️ 暂停';
+        if (!this.paused && isSoundOn) playBGM();
+      }
+
+      bindKonami() {
+        document.addEventListener('keydown', (e) => {
+          const key = e.key.toLowerCase();
+          this.konamiCode.push(key);
+          if (this.konamiCode.length > this.konamiSequence.length) {
+            this.konamiCode.shift();
+          }
+          if (this.konamiCode.join(',') === this.konamiSequence.join(',')) {
+            document.body.classList.add('rainbow-mode');
+            this.showMessage('🎉 彩虹皮肤已激活！', null, null, 'win');
+            setTimeout(() => document.body.classList.remove('rainbow-mode'), 3000);
+            this.konamiCode = [];
+          }
+        });
+      }
+
+      toggleDevMode() {
+        this.clickCount++;
+        if (this.clickCount >= 5) {
+          this.devMode = !this.devMode;
+          localStorage.setItem('jelly_dev_mode_v4', this.devMode.toString());
+          this.clickCount = 0;
+          if (this.devMode) {
+            this.cheatBtn.style.display = 'inline-block';
+            this.devBadge.style.opacity = '1';
+            this.showMessage('🔓 大佬模式已开启！', null, null, 'cheat');
+          } else {
+            this.cheatBtn.style.display = 'none';
+            this.devBadge.style.opacity = '0';
+            this.showMessage('🔒 大佬模式已关闭', null, null, 'lose');
+          }
+        }
+      }
+
+      initLevel() {
+        if (this.paused) this.togglePause();
+        const levelData = LEVELS[this.level - 1];
+        this.score = parseInt(localStorage.getItem('jelly_total_score_v4') || '0');
+        this.moves = this.devMode ? Infinity : this.maxMoves;
+        this.eliminated = 0;
+        this.starsCollected = 0;
+        this.selected = null;
+        this.animating = false;
+        this.rainbowMode = false;
+        this.obstacles = JSON.parse(JSON.stringify(levelData.obstacles));
+        this.starPositions = [];
+
+        if (this.target.type === 'collect_stars') {
+          let attempts = 0;
+          while (this.starPositions.length < this.target.count && attempts < 100) {
+            const r = Math.floor(Math.random() * this.gridSize);
+            const c = Math.floor(Math.random() * this.gridSize);
+            if (!this.hasObstacle(r, c) && !this.starPositions.some(s => s.r === r && s.c === c)) {
+              this.starPositions.push({r, c});
+            }
+            attempts++;
+          }
+        }
+
+        this.updateUI();
+        this.generateBoard();
+        this.render();
+      }
+
+      hasObstacle(r, c) {
+        return this.obstacles.some(obs => obs.r === r && obs.c === c);
+      }
+
+      generateBoard() {
+        this.board = Array(this.gridSize).fill().map(() =>
+          Array(this.gridSize).fill().map(() => COLORS[Math.floor(Math.random() * COLORS.length)])
+        );
+        this.obstacles.forEach(obs => this.board[obs.r][obs.c] = null);
+        let tries = 0;
+        while (this.findMatches().length > 0 && tries < 10) {
+          this.shuffleBoard();
+          tries++;
+        }
+      }
+
+      shuffleBoard() {
+        for (let r = 0; r < this.gridSize; r++) {
+          for (let c = 0; c < this.gridSize; c++) {
+            if (!this.hasObstacle(r, c)) {
+              this.board[r][c] = COLORS[Math.floor(Math.random() * COLORS.length)];
+            }
+          }
+        }
+      }
+
+      render() {
+        this.gridEl.innerHTML = '';
+        for (let r = 0; r < this.gridSize; r++) {
+          for (let c = 0; c < this.gridSize; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            
+            const obs = this.obstacles.find(o => o.r === r && o.c === c);
+            if (obs) {
+              if (obs.type === 'ice') {
+                cell.classList.add('ice');
+                if (obs.hp === 1) cell.classList.add('cracked');
+              } else if (obs.type === 'locked') {
+                cell.classList.add('locked');
+              } else if (obs.type === 'rock') {
+                cell.classList.add('rock');
+              }
+            }
+
+            if (obs?.type === 'rock') {
+              cell.textContent = '🪨';
+            } else if (this.board[r][c]) {
+              cell.textContent = this.board[r][c];
+            } else if (this.target.type === 'collect_stars' && this.starPositions.some(s => s.r === r && s.c === c)) {
+              cell.innerHTML = '⭐';
+            }
+
+            cell.dataset.r = r;
+            cell.dataset.c = c;
+            if (obs?.type !== 'rock') {
+              cell.style.backgroundColor = this.getBgColor(this.board[r][c] || '');
+              cell.addEventListener('click', (e) => this.onCellClick(e));
+            }
+            this.gridEl.appendChild(cell);
+          }
+        }
+        this.renderStars();
+      }
+
+      getBgColor(symbol) {
+        const map = {
+          '🍎': '#ff9a9e', '🍇': '#a18cd1', '🍓': '#ff9eb0',
+          '🍒': '#ff758c', '🍉': '#a8e6cf', '⚡': '#4a4a4a',
+          '💣': '#e74c3c', '🌈': '#ffdd40'
+        };
+        return map[symbol] || '#ccc';
+      }
+
+      renderStars() {
+        this.starsEl.innerHTML = '';
+        const total = this.target.type === 'collect_stars' ? this.target.count : 3;
+        for (let i = 0; i < total; i++) {
+          const star = document.createElement('span');
+          star.className = `star ${i < (this.target.type === 'collect_stars' ? this.starsCollected : this.getStarRating()) ? '' : 'inactive'}`;
+          star.textContent = '★';
+          this.starsEl.appendChild(star);
+        }
+      }
+
+      getStarRating() {
+        if (this.moves >= this.maxMoves * 0.7) return 3;
+        if (this.moves >= this.maxMoves * 0.4) return 2;
+        return 1;
+      }
+
+      onCellClick(e) {
+        if (this.animating || this.paused) return;
+        const r = parseInt(e.target.dataset.r);
+        const c = parseInt(e.target.dataset.c);
+        const obs = this.obstacles.find(o => o.r === r && o.c === c);
+        if (obs?.type === 'rock') return;
+
+        if (this.devMode && this.board[r][c]) {
+          this.score += 50;
+          this.board[r][c] = null;
+          this.showScorePopup('+50', r, c);
+          this.render();
+          this.updateUI();
+          return;
+        }
+
+        if (this.rainbowMode && this.board[r][c]) {
+          const symbol = this.board[r][c];
+          let count = 0;
+          for (let i = 0; i < this.gridSize; i++) {
+            for (let j = 0; j < this.gridSize; j++) {
+              if (this.board[i][j] === symbol) {
+                this.board[i][j] = null;
+                count++;
+              }
+            }
+          }
+          this.score += count * 15;
+          this.showScorePopup(`+${count*15}`, r, c);
+          this.rainbowMode = false;
+          this.showMessage(`🌈 清除 ${count} 个 ${symbol}！`);
+          playTone(880, 0.3, 'sine');
+          this.dropAndRefill();
+          return;
+        }
+
+        const key = `${r},${c}`;
+        if (this.selected === null) {
+          if (this.board[r][c] === '🌈') {
+            this.rainbowMode = true;
+            this.showMessage('🌈 选择一个颜色！');
+            return;
+          }
+          this.selected = key;
+          e.target.classList.add('selected');
+        } else {
+          const [sr, sc] = this.selected.split(',').map(Number);
+          if (sr === r && sc === c) {
+            e.target.classList.remove('selected');
+            this.selected = null;
+          } else if (this.isAdjacent(sr, sc, r, c)) {
+            this.swap(sr, sc, r, c);
+            const matches = this.findMatches();
+            if (matches.length > 0) {
+              if (!this.devMode) this.moves--;
+              playTone(523, 0.15, 'triangle');
+              this.processMatches(matches);
+            } else {
+              this.swap(sr, sc, r, c);
+              this.clearSelection();
+            }
+          } else {
+            this.clearSelection();
+            this.selected = key;
+            e.target.classList.add('selected');
+          }
+        }
+      }
+
+      isAdjacent(r1, c1, r2, c2) {
+        return (Math.abs(r1 - r2) === 1 && c1 === c2) ||
+               (Math.abs(c1 - c2) === 1 && r1 === r2);
+      }
+
+      swap(r1, c1, r2, c2) {
+        [this.board[r1][c1], this.board[r2][c2]] = [this.board[r2][c2], this.board[r1][c1]];
+        this.render();
+      }
+
+      clearSelection() {
+        document.querySelectorAll('.cell.selected').forEach(el => el.classList.remove('selected'));
+        this.selected = null;
+      }
+
+      findMatches() {
+        const matches = new Set();
+        for (let r = 0; r < this.gridSize; r++) {
+          let count = 1;
+          let current = this.board[r][0];
+          for (let c = 1; c < this.gridSize; c++) {
+            if (this.board[r][c] === current && current && !Object.values(SPECIALS).includes(current)) {
+              count++;
+            } else {
+              if (count >= 3) {
+                for (let i = c - count; i < c; i++) matches.add(`${r},${i}`);
+              }
+              count = 1;
+              current = this.board[r][c];
+            }
+          }
+          if (count >= 3) {
+            for (let i = this.gridSize - count; i < this.gridSize; i++) matches.add(`${r},${i}`);
+          }
+        }
+        for (let c = 0; c < this.gridSize; c++) {
+          let count = 1;
+          let current = this.board[0][c];
+          for (let r = 1; r < this.gridSize; r++) {
+            if (this.board[r][c] === current && current && !Object.values(SPECIALS).includes(current)) {
+              count++;
+            } else {
+              if (count >= 3) {
+                for (let i = r - count; i < r; i++) matches.add(`${i},${c}`);
+              }
+              count = 1;
+              current = this.board[r][c];
+            }
+          }
+          if (count >= 3) {
+            for (let i = this.gridSize - count; i < this.gridSize; i++) matches.add(`${i},${c}`);
+          }
+        }
+        return Array.from(matches).map(pos => {
+          const [r, c] = pos.split(',').map(Number);
+          return { r, c, symbol: this.board[r][c] };
+        });
+      }
+
+      processMatches(matches) {
+        this.animating = true;
+        this.clearSelection();
+
+        if (this.target.type === 'collect_stars') {
+          matches.forEach(m => {
+            const starIndex = this.starPositions.findIndex(s => s.r === m.r && s.c === m.c);
+            if (starIndex !== -1) {
+              this.starsCollected++;
+              this.starPositions.splice(starIndex, 1);
+              playTone(1046, 0.2, 'sine');
+            }
+          });
+        }
+
+        matches.forEach(m => {
+          if (this.target.type === 'all' || 
+              (this.target.type === 'color' && m.symbol === this.target.symbol)) {
+            this.eliminated++;
+          }
+        });
+
+        const points = matches.length * 10;
+        this.score += points;
+        // 在第一个匹配位置显示得分
+        if (matches.length > 0) {
+          const first = matches[0];
+          this.showScorePopup(`+${points}`, first.r, first.c);
+        }
+
+        const groups = this.groupMatches(matches);
+        groups.forEach(group => {
+          if (group.length >= 6 || this.isLTShape(group)) {
+            const center = group[Math.floor(group.length / 2)];
+            this.board[center.r][center.c] = SPECIALS.rainbow;
+            playTone(784, 0.3, 'sine');
+          } else if (group.length >= 5) {
+            const center = group[Math.floor(group.length / 2)];
+            this.board[center.r][center.c] = SPECIALS.bomb;
+            playTone(659, 0.25, 'square');
+          } else if (group.length >= 4) {
+            const center = group[Math.floor(group.length / 2)];
+            this.board[center.r][center.c] = SPECIALS.line;
+            playTone(587, 0.2, 'sawtooth');
+          }
+        });
+
+        // 处理障碍
+        matches.forEach(m => {
+          const iceObs = this.obstacles.find(o => o.r === m.r && o.c === m.c && o.type === 'ice');
+          if (iceObs) {
+            iceObs.hp--;
+            if (iceObs.hp <= 0) {
+              const idx = this.obstacles.indexOf(iceObs);
+              this.obstacles.splice(idx, 1);
+            }
+          }
+          const lockObs = this.obstacles.find(o => o.r === m.r && o.c === m.c && o.type === 'locked');
+          if (lockObs) {
+            const idx = this.obstacles.indexOf(lockObs);
+            this.obstacles.splice(idx, 1);
+          }
+        });
+
+        matches.forEach(m => {
+          if (!Object.values(SPECIALS).includes(m.symbol)) {
+            this.board[m.r][m.c] = null;
+          }
+        });
+
+        // ✅ 关键：延长动画时间至 600ms
+        setTimeout(() => {
+          this.dropAndRefill();
+        }, 600);
+      }
+
+      showScorePopup(text, r, c) {
+        const cell = this.gridEl.children[r * this.gridSize + c];
+        const popup = document.createElement('div');
+        popup.className = 'score-popup';
+        popup.textContent = text;
+        popup.style.left = '50%';
+        popup.style.top = '50%';
+        popup.style.transform = 'translate(-50%, -50%)';
+        cell.appendChild(popup);
+        setTimeout(() => {
+          if (popup.parentNode) popup.parentNode.removeChild(popup);
+        }, 1000);
+      }
+
+      isLTShape(group) {
+        if (group.length < 5) return false;
+        const rows = [...new Set(group.map(g => g.r))].sort((a,b)=>a-b);
+        const cols = [...new Set(group.map(g => g.c))].sort((a,b)=>a-b);
+        return rows.length >= 2 && cols.length >= 2;
+      }
+
+      groupMatches(matches) {
+        const visited = new Set();
+        const groups = [];
+        matches.forEach(m => {
+          const key = `${m.r},${m.c}`;
+          if (visited.has(key)) return;
+          const group = [m];
+          visited.add(key);
+          for (let i = 0; i < group.length; i++) {
+            const cur = group[i];
+            const neighbors = [
+              [cur.r-1, cur.c], [cur.r+1, cur.c],
+              [cur.r, cur.c-1], [cur.r, cur.c+1]
+            ];
+            neighbors.forEach(([nr, nc]) => {
+              if (nr >= 0 && nr < this.gridSize && nc >=0 && nc < this.gridSize) {
+                const nKey = `${nr},${nc}`;
+                if (!visited.has(nKey) && matches.some(x => x.r === nr && x.c === nc && x.symbol === cur.symbol)) {
+                  group.push({ r: nr, c: nc, symbol: cur.symbol });
+                  visited.add(nKey);
+                }
+              }
+            });
+          }
+          groups.push(group);
+        });
+        return groups;
+      }
+
+      dropAndRefill() {
+        for (let c = 0; c < this.gridSize; c++) {
+          let writeRow = this.gridSize - 1;
+          for (let r = this.gridSize - 1; r >= 0; r--) {
+            if (this.board[r][c] !== null || this.hasObstacle(r, c)) {
+              if (writeRow !== r) {
+                this.board[writeRow][c] = this.board[r][c];
+                this.board[r][c] = null;
+              }
+              if (!this.hasObstacle(writeRow, c)) writeRow--;
+            }
+          }
+          for (let r = writeRow; r >= 0; r--) {
+            if (!this.hasObstacle(r, c)) {
+              this.board[r][c] = COLORS[Math.floor(Math.random() * COLORS.length)];
+            }
+          }
+        }
+
+        const newMatches = this.findMatches();
+        if (newMatches.length > 0) {
+          setTimeout(() => this.processMatches(newMatches), 600); // 连锁也慢
+        } else {
+          this.animating = false;
+          this.updateUI();
+          this.checkWinOrLose();
+        }
+        this.render();
+      }
+
+      updateUI() {
+        this.scoreEl.textContent = this.score;
+        this.movesEl.textContent = this.devMode ? '∞' : this.moves;
+        this.levelEl.textContent = this.level;
+        this.renderStars();
+        localStorage.setItem('jelly_total_score_v4', this.score.toString());
+      }
+
+      checkWinOrLose() {
+        let won = false;
+        if (this.target.type === 'collect_stars') {
+          won = this.starsCollected >= this.target.count;
+        } else {
+          won = (this.target.type === 'all' && this.eliminated >= this.target.count) ||
+                (this.target.type === 'color' && this.eliminated >= this.target.count);
+        }
+
+        if (won) {
+          const stars = this.target.type === 'collect_stars' ? this.starsCollected : this.getStarRating();
+          localStorage.setItem(`jelly_stars_L${this.level}`, stars.toString());
+          localStorage.setItem('jelly_level_v4', Math.min(this.level + 1, LEVELS.length).toString());
+          playTone(1046, 0.4, 'sine');
+          this.showMessage('🎉 通关成功！', null, null, 'win');
+          setTimeout(() => location.reload(), 2000);
+          return;
+        }
+
+        if (!this.devMode && this.moves <= 0) {
+          playTone(220, 0.5, 'sine');
+          this.showMessage('💔 步数用完！', null, null, 'lose');
+          setTimeout(() => this.initLevel(), 2000);
+        }
+      }
+
+      forceWin() {
+        if (!this.devMode) return;
+        let won = false;
+        if (this.target.type === 'collect_stars') {
+          this.starsCollected = this.target.count;
+          won = true;
+        } else if (this.target.type === 'all') {
+          this.eliminated = this.target.count;
+          won = true;
+        } else if (this.target.type === 'color') {
+          this.eliminated = this.target.count;
+          won = true;
+        }
+        if (won) {
+          this.checkWinOrLose();
+        }
+      }
+
+      showMessage(text, row, col, className = '') {
+        this.messageEl.textContent = text;
+        this.messageEl.className = 'message ' + className;
+        this.messageEl.style.opacity = '1';
+        setTimeout(() => {
+          this.messageEl.style.opacity = '0';
+        }, 1200);
+      }
+    }
+
+    window.addEventListener('load', () => new HappyJellyMatch4());
+  </script>
+</body>
+</html>
